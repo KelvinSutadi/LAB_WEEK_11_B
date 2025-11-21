@@ -1,0 +1,30 @@
+1. When a user takes a picture, that picture is stored in a path based on the given 
+URI. In which part of the code handles this? (Copy that part of the code as the 
+answer) 
+
+Bagian kode yang bertanggung jawab untuk menangani logika penentuan lokasi penyimpanan gambar berdasarkan URI terletak di dalam kelas ProviderFileManager.kt, khususnya pada fungsi generatePhotoUri. Fungsi ini bekerja dengan cara mendefinisikan nama file yang unik menggunakan penanda waktu, kemudian membuat objek File yang merujuk ke direktori eksternal spesifik yang telah ditentukan (Pictures). Objek file inilah yang kemudian dikonversi menjadi URI. Berikut adalah potongan kodenya :
+
+fun generatePhotoUri(time: Long): FileInfo {
+    val name = "img_$time.jpg"
+    val file = File(
+    context.getExternalFilesDir(fileHelper.getPicturesFolder()),     name
+)
+
+    return FileInfo(
+        fileHelper.getUriFromFile(file),
+        file,
+        name,
+        fileHelper.getPicturesFolder(),
+        "image/jpeg"
+    )
+}
+
+2. In your FileInfo.kt, there are 5 attributes. On the first attribute, what does the URI 
+refer to? And on the fourth attribute, what does relativePath refer to?
+
+Dalam data class FileInfo, atribut pertama yaitu URI merujuk pada Content URI yang dihasilkan oleh FileProvider. URI ini berfungsi sebagai alamat atau identitas sementara yang aman, memungkinkan aplikasi eksternal (seperti aplikasi Kamera bawaan) untuk mengakses dan menulis data ke file privat aplikasi kita tanpa perlu mengetahui struktur direktori internal yang sebenarnya . Sementara itu, atribut keempat yaitu relativePath merujuk pada nama folder atau struktur direktori di dalam penyimpanan bersama (Shared Storage atau MediaStore) tempat file tersebut dikategorikan. Nilai ini biasanya berupa string path standar seperti "Pictures" atau "Movies", yang memastikan file foto atau video tersimpan di folder galeri yang tepat agar rapi dan mudah ditemukan oleh pengguna.
+
+3. [Bonus] Explain the chronological order from when a user takes a picture until 
+the file is stored in the MediaStore. 
+
+Proses ini dimulai ketika pengguna menekan tombol foto di aplikasi, yang memicu pemeriksaan izin penyimpanan terlebih dahulu. Jika izin diberikan, fungsi openImageCapture akan dipanggil untuk meminta ProviderFileManager membuatkan file sementara dan menghasilkan URI aman lewat FileProvider. URI inilah yang dikirimkan saat aplikasi meluncurkan intent kamera, sehingga aplikasi kamera tahu di mana harus menyimpan hasil jepretan. Setelah pengguna mengambil foto dan menekan tombol konfirmasi, aplikasi kita menerima sinyal sukses melalui ActivityResultLauncher. Sinyal ini kemudian memicu proses penyimpanan ke galeri publik, di mana ProviderFileManager akan mendaftarkan file tersebut ke dalam database MediaStore untuk mendapatkan slot penyimpanan permanen. Terakhir, sistem menyalin data fisik dari file sementara tadi ke lokasi baru di MediaStore menggunakan stream input-output, sehingga foto tersebut akhirnya muncul dan bisa diakses melalui aplikasi Galeri .
